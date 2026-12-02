@@ -64,17 +64,6 @@ python_embeded\python.exe -m pip install -r ComfyUI\custom_nodes\ComfyUI_MediaAB
 - **大视频跟手拖动**：对位于 ComfyUI 目录内的视频，拖动时间轴时会在 `temp/media_ab_hd` 自动生成全关键帧代理（单文件上限 1 GB，总目录约 2 GB 自动 LRU 清理），松手立刻切回原始文件显示精确帧。
 - **中英双语**：自动跟随 ComfyUI 语言设置，每个节点右上角均可单独点击 **EN / 中** 切换并随工作流保存。
 
-## 开发与测试
-
-```bash
-python tests/test_video_ab.py
-node --experimental-vm-modules --test tests/test_canvas_interactions.mjs tests/test_local_video_timing.mjs
-node tests/test_image_ab.cjs
-node tests/test_video_import.cjs
-```
-
-两个 `.cjs` 浏览器测试基于 [Playwright](https://playwright.dev/) 运行。
-
 ## 许可证
 
 [MIT](LICENSE)

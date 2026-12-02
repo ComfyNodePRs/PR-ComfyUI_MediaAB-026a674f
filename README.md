@@ -64,17 +64,6 @@ Restart ComfyUI and refresh your browser (`Ctrl + F5` if nodes do not appear imm
 - **Smooth HD video scrubbing:** For videos in ComfyUI folders, MediaAB builds an on-CPU all-keyframe proxy in `temp/media_ab_hd` (capped at 1 GB per file / ~2 GB total with automatic LRU cleanup) while dragging, then snaps back to the original file on release.
 - **Bilingual UI:** Follows ComfyUI's language automatically, with a per-node **EN / 中** toggle saved in the workflow.
 
-## Development
-
-```bash
-python tests/test_video_ab.py
-node --experimental-vm-modules --test tests/test_canvas_interactions.mjs tests/test_local_video_timing.mjs
-node tests/test_image_ab.cjs
-node tests/test_video_import.cjs
-```
-
-The `.cjs` browser tests use [Playwright](https://playwright.dev/).
-
 ## License
 
 [MIT](LICENSE)
