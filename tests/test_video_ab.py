@@ -126,12 +126,12 @@ class VideoABTests(unittest.TestCase):
         self.assertEqual(compare.RETURN_TYPES, ())
         self.assertTrue(compare.OUTPUT_NODE)
         result = compare().compare(str(self.source), str(self.output))
-        fps = result['ui']['video_ab'][0]['fps']
+        fps = result['ui']['video_ab'][0][0]['fps']
         self.assertEqual(Fraction(fps), 24)
         self.assertNotIn('result', result)
-        self.assertEqual(result['ui']['video_ab'], [
+        self.assertEqual(result['ui']['video_ab'], [[
             {'filename': 'sample.mp4', 'subfolder': 'video_ab', 'type': 'input', 'fps': fps, 'version': f'{self.source.stat().st_mtime_ns}-{self.source.stat().st_size}'},
-            {'filename': 'processed.mp4', 'subfolder': '.', 'type': 'output', 'fps': fps, 'version': f'{self.output.stat().st_mtime_ns}-{self.output.stat().st_size}'}])
+            {'filename': 'processed.mp4', 'subfolder': '.', 'type': 'output', 'fps': fps, 'version': f'{self.output.stat().st_mtime_ns}-{self.output.stat().st_size}'}]])
 
     def test_input_output_native_loader_and_external_copy(self):
         expected = self.module.compare_preview_files(self.sources())
@@ -153,8 +153,8 @@ class VideoABTests(unittest.TestCase):
         final = self.root / 'output' / 'final-audio.mp4'
         shutil.copyfile(self.output, final)
         result = self.module.VideoEditCompare().compare(str(self.source), str(final))
-        self.assertEqual(result['ui']['video_ab'][1]['filename'], final.name)
-        self.assertEqual(result['ui']['video_ab'][1]['type'], 'output')
+        self.assertEqual(result['ui']['video_ab'][0][1]['filename'], final.name)
+        self.assertEqual(result['ui']['video_ab'][0][1]['type'], 'output')
         self.assertFalse((self.root / 'temp' / 'video_ab').exists())
         self.assertEqual(final.read_bytes(), self.output.read_bytes())
 
@@ -163,7 +163,7 @@ class VideoABTests(unittest.TestCase):
                  'video_ab/sample.mp4', 'processed.mp4 [output]', 'output/processed.mp4']
         for path in paths:
             result = self.module.VideoEditCompare().compare(path, str(self.output))
-            self.assertEqual(result['ui']['video_ab'][0]['filename'], 'processed.mp4' if 'processed' in path else 'sample.mp4')
+            self.assertEqual(result['ui']['video_ab'][0][0]['filename'], 'processed.mp4' if 'processed' in path else 'sample.mp4')
         compare = self.module.VideoEditCompare
         before = compare.IS_CHANGED(str(self.source), str(self.output))
         self.output.touch()
@@ -185,10 +185,10 @@ class VideoABTests(unittest.TestCase):
         compare = self.module.VideoEditCompare()
         for empty in ('', '  ', None):
             result = compare.compare(empty, empty)
-            self.assertEqual(result['ui']['video_ab'], [None, None])
+            self.assertEqual(result['ui']['video_ab'], [[None, None]])
             self.assertEqual(compare.IS_CHANGED(empty, empty), (None, None))
             result = compare.compare(str(self.source), empty)
-            self.assertEqual(result['ui']['video_ab'][0]['filename'], 'sample.mp4')
+            self.assertEqual(result['ui']['video_ab'][0][0]['filename'], 'sample.mp4')
         workflow = json.loads(WORKFLOW.read_text(encoding='utf-8'))
         node = next(n for n in workflow['nodes'] if n['type'] == 'VideoEditCompare')
         self.assertEqual(node['widgets_values'][:2], ['', ''])
@@ -215,7 +215,7 @@ class VideoABTests(unittest.TestCase):
     def test_native_video_and_vhs_files_share_the_path_input(self):
         video = FileVideo(str(self.source))
         result = self.module.VideoEditCompare().compare(video, (True, ['metadata.png', str(self.source), str(self.output)]))
-        self.assertEqual([clip['filename'] for clip in result['ui']['video_ab']], ['sample.mp4', 'processed.mp4'])
+        self.assertEqual([clip['filename'] for clip in result['ui']['video_ab'][0]], ['sample.mp4', 'processed.mp4'])
         self.assertFalse((self.root / 'temp/video_ab').exists())
         self.assertEqual(self.module.VideoEditCompare.IS_CHANGED(video, str(self.output))[0], None)
 
@@ -223,7 +223,7 @@ class VideoABTests(unittest.TestCase):
         video = FileVideo(io.BytesIO(self.source.read_bytes()))
         video.path.seek(9)
         result = self.module.VideoEditCompare().compare(video, str(self.output))
-        clip = result['ui']['video_ab'][0]
+        clip = result['ui']['video_ab'][0][0]
         self.assertEqual(clip['type'], 'temp')
         self.assertEqual((self.root / 'temp' / clip['subfolder'] / clip['filename']).read_bytes(), self.source.read_bytes())
         self.assertEqual(video.path.tell(), 9)
@@ -237,7 +237,7 @@ class VideoABTests(unittest.TestCase):
         video = TrimmedVideo(str(self.source))
         result = self.module.VideoEditCompare().compare(video, str(self.output))
         self.assertTrue(video.saved)
-        self.assertEqual(result['ui']['video_ab'][0]['type'], 'temp')
+        self.assertEqual(result['ui']['video_ab'][0][0]['type'], 'temp')
 
     def test_trimmed_memory_preview_uses_saved_clip_and_restores_cursor(self):
         class TrimmedVideo(FileVideo):
@@ -256,7 +256,7 @@ class VideoABTests(unittest.TestCase):
 
         buffer = io.BytesIO(self.source.read_bytes())
         buffer.seek(9)
-        clip = self.module.VideoEditCompare().compare(TrimmedVideo(buffer), None)['ui']['video_ab'][0]
+        clip = self.module.VideoEditCompare().compare(TrimmedVideo(buffer), None)['ui']['video_ab'][0][0]
         self.assertEqual(buffer.tell(), 9)
         with av.open(str(self.root / 'temp' / clip['subfolder'] / clip['filename'])) as preview:
             self.assertEqual(len(list(preview.decode(video=0))), 1)
@@ -296,12 +296,24 @@ class VideoABTests(unittest.TestCase):
         b = Pixels(np.zeros((1, 24, 32, 3), dtype=np.float32))
         result = self.module.ImageEditCompare().compare(a, b, '原图', '放大后')
         self.assertEqual(self.module.ImageEditCompare.RETURN_TYPES, ())
-        self.assertEqual([clip['label'] for clip in result['ui']['image_ab']], ['原图', '放大后'])
-        for clip, size, pixel in zip(result['ui']['image_ab'], [(16, 12), (32, 24)], [255, 0]):
-            self.assertEqual(clip['type'], 'temp')
-            with Image.open(self.root / 'temp' / clip['subfolder'] / clip['filename']) as image:
-                self.assertEqual(image.size, size)
-                self.assertEqual(image.getpixel((0, 0)), (pixel, pixel, pixel))
+        clips = result['ui']['image_ab'][0]
+        self.assertFalse((self.root / 'temp' / 'image_ab').exists())
+        self.assertEqual([clip['label'] for clip in clips], ['原图', '放大后'])
+        async def check_images():
+            app = web.Application()
+            app.add_routes(self.routes)
+            async with TestClient(TestServer(app)) as client:
+                for clip, size, pixel in zip(clips, [(16, 12), (32, 24)], [255, 0]):
+                    self.assertNotIn('filename', clip)
+                    self.assertTrue(clip['url'].startswith('/media_ab/image/'))
+                    resp = await client.get(clip['url'])
+                    self.assertEqual(resp.status, 200)
+                    with Image.open(io.BytesIO(await resp.read())) as image:
+                        self.assertEqual(image.size, size)
+                        self.assertEqual(image.getpixel((0, 0)), (pixel, pixel, pixel))
+                missing = await client.get('/media_ab/image/' + '0' * 32)
+                self.assertEqual(missing.status, 404)
+        asyncio.run(check_images())
 
     def test_hd_scrub_cache_keeps_dimensions_timestamps_and_keyframes(self):
         cache = self.module.scrub_cache
@@ -368,7 +380,7 @@ class VideoABTests(unittest.TestCase):
         node = self.module.ImageEditCompare
         self.assertEqual(node.INPUT_TYPES()['required'], {})
         self.assertEqual(set(node.INPUT_TYPES()['optional']), {'image_a', 'image_b'})
-        self.assertEqual(node().compare()['ui']['image_ab'], [None, None])
+        self.assertEqual(node().compare()['ui']['image_ab'], [[None, None]])
 
     def test_paths_and_bad_request_data_are_rejected(self):
         for file in ('input/../../external.mp4', 'output/../external.mp4', 'remote/sample.mp4', 'sample.mp4'):
@@ -400,6 +412,48 @@ class VideoABTests(unittest.TestCase):
                         self.assertEqual([clip['filename'] for clip in results[0]['video_ab']], ['sample.mp4', 'processed.mp4'])
         asyncio.run(check())
 
+
+
+    def test_compare_outputs_are_not_counted_as_comfy_assets_and_cache_evicts(self):
+        class Pixels:
+            def __init__(self, array): self.array = array
+            def __getitem__(self, index): return Pixels(self.array[index])
+            def detach(self): return self
+            def cpu(self): return self
+            def numpy(self): return self.array
+
+        img_ui = self.module.ImageEditCompare().compare(
+            Pixels(np.ones((1, 8, 8, 3), dtype=np.float32)),
+            Pixels(np.zeros((1, 8, 8, 3), dtype=np.float32)),
+        )['ui']
+        vid_ui = self.module.VideoEditCompare().compare(str(self.source), str(self.output))['ui']
+
+        # ComfyUI's jobs/assets scanners inspect top-level dicts inside ui lists;
+        # nesting the pair in a list keeps comparison previews out of Assets.
+        for ui in (img_ui, vid_ui):
+            for items in ui.values():
+                self.assertIsInstance(items, list)
+                self.assertTrue(all(isinstance(entry, list) for entry in items))
+
+        comfy_root = PLUGIN.parent.parent
+        if (comfy_root / 'comfy_execution' / 'jobs.py').is_file():
+            if str(comfy_root) not in sys.path:
+                sys.path.insert(0, str(comfy_root))
+            from comfy_execution.jobs import get_outputs_summary, count_previewable_outputs
+            outputs = {'1': img_ui, '2': vid_ui}
+            count, preview = get_outputs_summary(outputs)
+            self.assertEqual(count, 0)
+            self.assertIsNone(preview)
+            self.assertEqual(count_previewable_outputs(outputs), 0)
+
+        cache = self.module.image_preview_cache.__class__(max_items=3, max_bytes=100)
+        t1 = cache.put(b'a' * 40)
+        t2 = cache.put(b'b' * 40)
+        t3 = cache.put(b'c' * 40)  # total 120 > 100, evicts t1 (keeps 2 items: t2, t3)
+        self.assertIsNone(cache.get(t1))
+        self.assertEqual(cache.get(t2), b'b' * 40)
+        self.assertEqual(cache.get(t3), b'c' * 40)
+        self.assertIsNone(cache.get('../bad'))
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

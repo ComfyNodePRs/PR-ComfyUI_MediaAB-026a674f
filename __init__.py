@@ -8,7 +8,7 @@ from comfy_api.latest import InputImpl
 from server import PromptServer
 
 from .media import EXTENSIONS, preview_file, preview_video, resolve_video_path, vhs_video_path
-from .image_compare import ImageEditCompare
+from .image_compare import ImageEditCompare, image_preview_cache
 from .scrub_cache import ScrubCache
 
 
@@ -60,7 +60,7 @@ class VideoEditCompare:
         videos = [None if value is None or isinstance(value, str) and not value.strip()
                   else video_input(value) for value in (video_a, video_b)]
         clips = [preview_video(video) if video is not None else None for video in videos]
-        return {'ui': {'video_ab': clips}}
+        return {'ui': {'video_ab': [clips]}}
 
 
 def compare_preview_files(sources):
@@ -128,6 +128,14 @@ async def scrub_prepare(request):
 async def scrub_status(request):
     state = scrub_cache.status(request.match_info['key'])
     return web.json_response(state or {'error': '缓存任务已失效。'}, status=200 if state else 404)
+
+
+@PromptServer.instance.routes.get('/media_ab/image/{token}')
+async def media_ab_image(request):
+    data = image_preview_cache.get(request.match_info['token'])
+    if data is None:
+        return web.Response(status=404, text='Preview not found.')
+    return web.Response(body=data, content_type='image/png', headers={'Cache-Control': 'no-store'})
 
 
 NODE_CLASS_MAPPINGS = {'VideoEditCompare': VideoEditCompare, 'ImageEditCompare': ImageEditCompare}

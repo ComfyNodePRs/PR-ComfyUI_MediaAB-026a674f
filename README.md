@@ -87,7 +87,7 @@ Both nodes have no outputs. They are for looking, and they will not hold up the 
 - **Different lengths and frame rates.** Playback follows the shorter clip and matches the two timelines by seconds. Frame stepping uses the first available side (A, then B). For local files, the step buttons are available when MediaAB can read a constant frame rate from the file. Other clips can still be inspected by pausing and scrubbing. If you trimmed or skipped frames upstream, use the matching original segment.
 - **The scrub cache.** For files that live in ComfyUI folders, MediaAB prepares a scrub cache in `temp/media_ab_hd` using the bundled `imageio-ffmpeg` on the CPU. Each cache file is limited to 1 GB and the folder is kept to about 2 GB, with the least recently used files removed first. Files you pick from your computer play and scrub straight from the original and do not use the cache.
 - **Paths outside ComfyUI.** A video from outside the `input`, `output` and `temp` folders is copied to `temp/video_ab` so the browser can reach it.
-- **Image previews of connected nodes** are written as PNG files to `temp/image_ab`.
+- **Image previews of connected nodes** are kept in a bounded in-memory cache (up to 32 images / 256 MB) served via `/media_ab/image/{token}`. No temporary files are written to disk, and neither image nor video A/B previews appear as extra outputs in the ComfyUI asset panel.
 
 ## For developers
 

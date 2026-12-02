@@ -383,8 +383,9 @@ app.registerExtension({
         const executed = nodeType.prototype.onExecuted;
         nodeType.prototype.onExecuted = function(message) {
             executed?.apply(this, arguments);
-            if (!message.image_ab || this._imageABRemoved) return;
-            refresh(this, message.image_ab);
+            const clips = Array.isArray(message?.image_ab?.[0]) ? message.image_ab.at(-1) : message?.image_ab;
+            if (!Array.isArray(clips) || this._imageABRemoved) return;
+            refresh(this, clips);
         };
         const configure = nodeType.prototype.onConfigure;
         nodeType.prototype.onConfigure = function() {

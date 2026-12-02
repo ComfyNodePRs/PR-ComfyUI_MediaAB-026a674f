@@ -87,7 +87,7 @@ python_embeded\python.exe -m pip install -r ComfyUI\custom_nodes\ComfyUI_MediaAB
 - **长度和帧率不同的视频。** 两段视频按秒同步，播放长度以较短的一段为准。逐帧使用 A 的帧率，单放 B 时使用 B 的帧率。对于本地视频，能从文件中确认固定帧率时才启用逐帧按钮。其他素材可以暂停或拖动时间轴查看。如果上游有裁剪或跳帧，请选用对应的原始片段。
 - **拖动缓存。** 对于位于 ComfyUI 文件夹里的文件，MediaAB 会用自带的 `imageio-ffmpeg` 在 CPU 上生成拖动缓存，放在 `temp/media_ab_hd`。单个缓存文件最大 1 GB，整个文件夹保持在 2 GB 左右，超出时会先清理最久没用的文件。从电脑里选择的文件直接用原始文件播放和拖动，不使用缓存。
 - **ComfyUI 之外的路径。** 位于 `input`、`output`、`temp` 之外的视频，会复制一份到 `temp/video_ab`，浏览器才能访问到。
-- **图片节点连线后的预览图** 会以 PNG 保存在 `temp/image_ab`。
+- **图片节点连线后的预览图** 保存在带上限的内存缓存里（最多 32 张 / 256 MB，通过 `/media_ab/image/{token}` 提供预览），不会往磁盘写临时文件；图片与视频 A/B 对比预览也不会作为额外成图出现在 ComfyUI 资产面板中。
 
 ## 开发
 

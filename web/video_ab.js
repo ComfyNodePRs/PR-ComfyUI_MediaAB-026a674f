@@ -308,10 +308,11 @@ app.registerExtension({
         const executed = nodeType.prototype.onExecuted;
         nodeType.prototype.onExecuted = function(message) {
             executed?.apply(this, arguments);
-            if (!message.video_ab || this._videoABRemoved) return;
+            const clips = Array.isArray(message?.video_ab?.[0]) ? message.video_ab.at(-1) : message?.video_ab;
+            if (!Array.isArray(clips) || this._videoABRemoved) return;
             this._videoABAbort?.abort(); this._videoABPending = null;
             const result = this.properties.video_ab ??= [null,null];
-            message.video_ab.forEach((clip,i) => {
+            clips.forEach((clip,i) => {
                 const state = inputState(this,i);
                 // An execution may finish after the user has replaced a path. Re-read the
                 // current path when the result differs; computed inputs use the execution output.
