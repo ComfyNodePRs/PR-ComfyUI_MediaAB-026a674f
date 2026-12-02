@@ -1,0 +1,14 @@
+[project]
+name = "comfyui-mediaab"
+description = "Lightweight Image & Video A/B comparison for ComfyUI — just 2 nodes, zero temp-file clutter, clean Assets panel, 1px zoom-invariant divider, and smooth frame-accurate video sync."
+version = "1.0.1"
+license = { file = "LICENSE" }
+dependencies = ["av", "numpy", "Pillow", "imageio-ffmpeg"]
+
+[project.urls]
+Repository = "https://github.com/xiaoshi-1990/ComfyUI_MediaAB"
+
+[tool.comfy]
+PublisherId = "xiaoshi-1990"
+DisplayName = "ComfyUI MediaAB"
+Icon = ""
